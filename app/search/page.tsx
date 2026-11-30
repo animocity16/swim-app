@@ -353,6 +353,13 @@ export default function SwimmerSearchPage() {
 
           <div className="flex items-center gap-2">
             <Link
+              href="/weather"
+              aria-label="Weather and lightning"
+              className="rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white/80"
+            >
+              ⛈️
+            </Link>
+            <Link
               href="/login"
               className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-white/80"
             >

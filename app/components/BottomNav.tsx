@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { isDemoActive } from "@/lib/demo/demoMode";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { supabase } from "@/lib/supabaseClient";
 
 const NAV_ITEMS = [
   {
@@ -36,6 +37,17 @@ const NAV_ITEMS = [
       <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
         <path d="M7 3h8l2 5-6 3-6-3 2-5z" stroke={active ? "#FDE68A" : "rgba(255,255,255,0.5)"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <path d="M11 11v7M8 18h6" stroke={active ? "#FDE68A" : "rgba(255,255,255,0.5)"} strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    href: "/weather",
+    labelKey: "nav.weather",
+    tutorial: "weather",
+    icon: (active: boolean) => (
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <path d="M6.5 13.5h9a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 6.3 7.6 3 3 0 0 0 6.5 13.5Z" stroke={active ? "#FDE68A" : "rgba(255,255,255,0.5)"} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M11.5 13.5 9.5 17h3l-1.5 3" stroke={active ? "#FDE68A" : "rgba(255,255,255,0.5)"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -94,6 +106,12 @@ export default function BottomNav() {
     setIsDemo(isDemoActive());
   }, [pathname]);
   const scanWrapRef = useRef<HTMLDivElement>(null);
+  // Weather is open to everyone, so the nav there depends on whether someone is signed in.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (pathname !== "/weather") return;
+    void supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+  }, [pathname]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -111,7 +129,11 @@ export default function BottomNav() {
 
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
-  const isPublic = !isDemo && (PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/swimmer/"));
+  const isPublic =
+    !isDemo &&
+    (PUBLIC_PATHS.includes(pathname) ||
+      pathname.startsWith("/swimmer/") ||
+      (pathname === "/weather" && signedIn !== true));
   const prefix = "";
 
   let items = NAV_ITEMS;
@@ -138,7 +160,7 @@ export default function BottomNav() {
   function renderNavItem(item: (typeof NAV_ITEMS)[number]) {
     const href = `${prefix}${item.href}`;
     const active = item.href === "/dashboard" || item.href === "/search" ? pathname === href : pathname.startsWith(href);
-    const locked = isPublic && item.href !== "/search";
+    const locked = isPublic && item.href !== "/search" && item.href !== "/weather";
 
     const content = (
       <>
@@ -160,12 +182,12 @@ export default function BottomNav() {
       flexDirection: "column",
       alignItems: "center",
       gap: "3px",
-      padding: "6px 8px",
+      padding: "6px 3px",
       borderRadius: "20px",
       transition: "background 0.15s ease",
       background: active ? "rgba(217,119,6,0.2)" : "transparent",
       border: active ? "1px solid rgba(253,230,138,0.25)" : "1px solid transparent",
-      minWidth: "44px",
+      minWidth: "40px",
       opacity: locked ? 0.55 : 1,
     };
 
@@ -203,7 +225,7 @@ export default function BottomNav() {
           boxShadow: "0 8px 32px rgba(0,20,50,0.45), inset 0 1px 0 rgba(255,255,255,0.12)",
         }}
       >
-        {items.slice(0, 2).map(renderNavItem)}
+        {items.slice(0, 3).map(renderNavItem)}
 
         <div ref={scanWrapRef} style={{ position: "relative" }}>
           {scanMenuOpen && !isDemo && !isPublic && (
@@ -262,12 +284,12 @@ export default function BottomNav() {
               flexDirection: "column",
               alignItems: "center",
               gap: "3px",
-              padding: "6px 8px",
+              padding: "6px 3px",
               borderRadius: "20px",
               transition: "background 0.15s ease",
               background: scanActive || scanMenuOpen ? "rgba(217,119,6,0.2)" : "transparent",
               border: scanActive || scanMenuOpen ? "1px solid rgba(253,230,138,0.25)" : "1px solid transparent",
-              minWidth: "44px",
+              minWidth: "40px",
               opacity: isPublic ? 0.55 : 1,
             }}
           >
@@ -287,7 +309,7 @@ export default function BottomNav() {
           </button>
         </div>
 
-        {items.slice(2).map(renderNavItem)}
+        {items.slice(3).map(renderNavItem)}
       </div>
     </nav>
   );

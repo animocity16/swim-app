@@ -88,6 +88,7 @@ export default function TutorialOverlay() {
     "/swimmer",
     "/confirm-swimmer",
     "/calculator",
+    "/weather",
   ].some((p) => pathname.startsWith(p)) || isDemoActive(); // no tour in the demo, and it must not mark the real tutorial as seen
 
   useEffect(() => {
