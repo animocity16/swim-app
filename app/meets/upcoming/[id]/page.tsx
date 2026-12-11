@@ -36,6 +36,21 @@ type MeetEvent = {
   event_date: string | null;
 };
 
+// ─── Meet notes + info pack link ──────────────────────────────────────────────
+// The admin "Notes" box can hold plain text and a link to the organiser's info
+// pack. Any web address in the notes becomes an "Info pack" button; the rest of
+// the text shows as a short summary. Nothing is copied from the pack itself.
+function splitNotes(notes: string | null): { text: string; links: string[] } {
+  if (!notes) return { text: "", links: [] };
+  const links = (notes.match(/https?:\/\/[^\s]+/g) ?? []).map((u) => u.replace(/[.,;)]+$/, ""));
+  const text = notes
+    .replace(/https?:\/\/[^\s]+/g, "")
+    .replace(/\s*Info pack:\s*/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { text, links };
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 // "2026-11-08" -> "Sun 8 Nov". Built from the parts so the phone's timezone
@@ -2255,6 +2270,43 @@ export default function UpcomingMeetDetailPage() {
             {[formatDateRange(meet.start_date, meet.end_date), meet.location].filter(Boolean).join(" · ")}
           </p>
         </div>
+
+        {/* Organiser notes + info pack link (only shown when the admin added notes) */}
+        {(() => {
+          const { text, links } = splitNotes(meet.notes);
+          if (!text && links.length === 0) return null;
+          return (
+            <div style={{
+              background: "rgba(255,255,255,0.94)", border: "1px solid rgba(255,255,255,0.88)",
+              borderRadius: "18px", padding: "14px 16px",
+              boxShadow: "0 10px 24px rgba(0,25,55,0.08)",
+            }}>
+              <p style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: ACCENT, margin: "0 0 6px" }}>
+                Meet info
+              </p>
+              {text && (
+                <p style={{ fontSize: "12.5px", lineHeight: 1.5, color: "#0B2A54", margin: 0 }}>{text}</p>
+              )}
+              {links.length > 0 && (
+                <a
+                  href={links[0]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "block", textAlign: "center", marginTop: "10px",
+                    padding: "11px 12px", borderRadius: "14px", fontSize: "13px", fontWeight: 700,
+                    color: "#fff", background: ACCENT, textDecoration: "none",
+                  }}
+                >
+                  Open info pack
+                </a>
+              )}
+              <p style={{ fontSize: "10px", color: MUTED, margin: "8px 0 0" }}>
+                Source: organiser's info pack. Dates and details can change, so check the pack.
+              </p>
+            </div>
+          );
+        })()}
 
         {/* Swimmer picker — collapsed by default to keep the page short */}
         {swimmerNames.length > 0 && (

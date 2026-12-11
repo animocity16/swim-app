@@ -740,8 +740,8 @@ export default function MeetsPage() {
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column" }}>
-                {upcomingYears.map((year, i) => (
-                  <YearGroup key={year} year={year} defaultOpen={i === 0}>
+                {upcomingYears.map((year) => (
+                  <YearGroup key={year} year={year} defaultOpen>
                     {(upcomingByYear.get(year) ?? []).map((meet) => (
                       <UpcomingMeetCard key={meet.id} meet={meet} mine={meet.created_by === userId} />
                     ))}
