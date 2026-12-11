@@ -659,9 +659,16 @@ export default function MeetsPage() {
   // entry (matched by name) — shown separately so they aren't lost once
   // their date passes, but also aren't duplicated once results do arrive.
   const pastMeetNamesLower = new Set(pastMeets.map((m) => m.meetName.trim().toLowerCase()));
-  const overdueWithoutResults = overdueMeets.filter(
-    (m) => !pastMeetNamesLower.has(m.name.trim().toLowerCase())
-  );
+  // Only meets that finished recently stay in "Awaiting results". Older ones
+  // that never got results are hidden (still saved, just not listed here).
+  const AWAITING_RESULTS_DAYS = 14;
+  const awaitingCutoff = toDateOnly(new Date().toISOString());
+  awaitingCutoff.setDate(awaitingCutoff.getDate() - AWAITING_RESULTS_DAYS);
+  const overdueWithoutResults = overdueMeets.filter((m) => {
+    if (pastMeetNamesLower.has(m.name.trim().toLowerCase())) return false;
+    const lastDay = toDateOnly(m.end_date ?? m.start_date);
+    return !isNaN(lastDay.getTime()) && lastDay.getTime() >= awaitingCutoff.getTime();
+  });
 
   // ── Loading ─────────────────────────────────────────────────────────────────
   if (loading) {
